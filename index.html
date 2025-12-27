@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Sugar Rush: Jelly Quest</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Animations and Styles */
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
+        :root {
+            --cell-size: 12.5%; /* 100% / 8 */
+            --anim-speed: 0.25s;
+        }
+
+        body {
+            font-family: 'Fredoka One', cursive;
+            touch-action: none; /* Prevent scrolling while playing */
+            overflow: hidden;
+            transition: background 1s ease; /* Smooth level transitions */
+        }
+
+        /* --- DYNAMIC ORGANIC MESH THEMES --- */
+        /* Theme 1: Cotton Candy (Pink/Rose) - VIVID */
+        .theme-1 { 
+            background-color: #ffdeeb;
+            background-image: 
+                radial-gradient(at 90% 10%, hsla(330, 95%, 70%, 1) 0px, transparent 50%),
+                radial-gradient(at 10% 10%, hsla(290, 90%, 75%, 1) 0px, transparent 50%),
+                radial-gradient(at 80% 90%, hsla(340, 90%, 65%, 1) 0px, transparent 50%),
+                radial-gradient(at 10% 90%, hsla(310, 95%, 70%, 1) 0px, transparent 50%);
+        }
+        /* Theme 2: Minty Fresh (Teal/Green) - VIVID */
+        .theme-2 { 
+            background-color: #d1fae5;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(150, 90%, 60%, 1) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(180, 85%, 65%, 1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, hsla(160, 90%, 55%, 1) 0px, transparent 50%);
+        }
+        /* Theme 3: Dreamy Sky (Blue/Purple) - VIVID */
+        .theme-3 { 
+            background-color: #ddd6fe;
+            background-image: 
+                radial-gradient(at 50% 0%, hsla(250, 90%, 75%, 1) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, hsla(220, 95%, 70%, 1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, hsla(280, 85%, 70%, 1) 0px, transparent 50%);
+        }
+        /* Theme 4: Citrus Splash (Yellow/Orange) - VIVID */
+        .theme-4 { 
+            background-color: #fef3c7;
+            background-image: 
+                radial-gradient(at 10% 10%, hsla(45, 100%, 60%, 1) 0px, transparent 50%),
+                radial-gradient(at 90% 90%, hsla(15, 100%, 70%, 1) 0px, transparent 50%),
+                radial-gradient(at 50% 50%, hsla(55, 100%, 75%, 1) 0px, transparent 50%);
+        }
+        /* Theme 5: Deep Berry (Purple/Indigo) - VIVID */
+        .theme-5 { 
+            background-color: #c7d2fe;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(260, 80%, 65%, 1) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(300, 85%, 60%, 1) 0px, transparent 50%),
+                radial-gradient(at 50% 100%, hsla(240, 90%, 70%, 1) 0px, transparent 50%);
+        }
+
+        /* Floating Background Shapes */
+        .bg-shape {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            z-index: -1;
+            animation: floatUp 20s infinite linear;
+            bottom: -150px;
+            filter: blur(2px);
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.4; }
+            90% { opacity: 0.4; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* The Game Board */
+        #game-board {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            position: relative;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            overflow: hidden;
+            touch-action: none;
+            cursor: pointer;
+            border: 8px solid rgba(255,255,255,0.7);
+        }
+
+        /* Cursor change for Smash Mode */
+        .cursor-crosshair {
+            cursor: crosshair !important;
+        }
+
+        /* The Grid Background */
+        .grid-bg {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        .grid-cell {
+            border: 1px solid rgba(0,0,0,0.03);
+            position: relative;
+        }
+
+        /* The Jelly Obstacle */
+        .jelly {
+            position: absolute;
+            inset: 3px;
+            background: rgba(255, 105, 180, 0.5);
+            border-radius: 12px;
+            box-shadow: inset 0 0 10px rgba(255, 105, 180, 0.8), 0 0 5px rgba(255,105,180,0.4);
+            z-index: 1;
+            animation: jelly-pulse 2s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes jelly-pulse {
+            0%, 100% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1); opacity: 0.6; }
+        }
+
+        /* The Candies */
+        .candy {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+            transition: transform var(--anim-speed) ease-in-out;
+            padding: 4px;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .candy-inner {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 4px 2px rgba(0,0,0,0.15));
+            transition: transform 0.1s;
+        }
+
+        .candy.selected .candy-inner {
+            transform: scale(1.15);
+            filter: drop-shadow(0 0 10px gold);
+            z-index: 20;
+        }
+
+        /* --- SPECIAL CANDY VISUALS --- */
+        .special-horizontal::before, .special-horizontal::after,
+        .special-vertical::before, .special-vertical::after {
+            position: absolute;
+            color: white;
+            font-size: 16px;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));
+            z-index: 15;
+            animation: arrow-bounce 1s infinite alternate ease-in-out;
+        }
+        .special-horizontal::before { content: '◀'; left: 6px; top: 50%; transform: translateY(-50%); }
+        .special-horizontal::after { content: '▶'; right: 6px; top: 50%; transform: translateY(-50%); }
+        .special-vertical::before { content: '▲'; top: 6px; left: 50%; transform: translateX(-50%); }
+        .special-vertical::after { content: '▼'; bottom: 6px; left: 50%; transform: translateX(-50%); }
+
+        @keyframes arrow-bounce { 0% { opacity: 0.8; transform: translate(-50%, -50%) scale(0.9); } }
+        .special-horizontal::before { animation: arrow-h-bounce 0.8s infinite alternate; }
+        .special-horizontal::after { animation: arrow-h-bounce 0.8s infinite alternate; }
+        @keyframes arrow-h-bounce { from { transform: translateY(-50%) scale(0.9); } to { transform: translateY(-50%) scale(1.1); } }
+        .special-vertical::before { animation: arrow-v-bounce 0.8s infinite alternate; }
+        .special-vertical::after { animation: arrow-v-bounce 0.8s infinite alternate; }
+        @keyframes arrow-v-bounce { from { transform: translateX(-50%) scale(0.9); } to { transform: translateX(-50%) scale(1.1); } }
+
+        .spawn-pulse { animation: spawn-pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes spawn-pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+        .special-bomb .candy-inner { animation: rainbow-spin 2s linear infinite; }
+        @keyframes rainbow-spin { 0% { filter: hue-rotate(0deg) drop-shadow(0 0 5px white); } 100% { filter: hue-rotate(360deg) drop-shadow(0 0 5px white); } }
+
+        /* Particle Effects */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            z-index: 20;
+            animation: pop 0.6s ease-out forwards;
+        }
+        @keyframes pop { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+
+        /* UI Overlays & "Sweet Tooth" Theme Styling */
+        .modal {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(8px);
+            transition: opacity 0.3s;
+        }
+        
+        .modal-card {
+            /* Organic Cotton Candy Mesh Gradient */
+            background-color: #fff0f5;
+            background-image: 
+                radial-gradient(at 90% 10%, hsla(330, 85%, 90%, 1) 0px, transparent 50%),
+                radial-gradient(at 10% 10%, hsla(300, 85%, 93%, 1) 0px, transparent 50%),
+                radial-gradient(at 80% 90%, hsla(340, 85%, 90%, 1) 0px, transparent 50%),
+                radial-gradient(at 10% 90%, hsla(320, 85%, 93%, 1) 0px, transparent 50%);
+            
+            border-radius: 40px;
+            border: 8px solid #db2777; /* Darker Pink Border */
+            box-shadow: 0 20px 60px rgba(244, 114, 182, 0.35);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .modal-title {
+            color: #db2777;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
+        }
+        
+        .modal-text {
+            color: #be185d;
+        }
+
+        /* Glossy Button Style */
+        .btn-glossy {
+            background: linear-gradient(to bottom, #60a5fa, #2563eb);
+            border: none;
+            box-shadow: 
+                inset 0 4px 0 rgba(255,255,255,0.3),
+                0 8px 20px rgba(37, 99, 235, 0.3);
+            border-radius: 25px;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+        }
+        .btn-glossy:active {
+            transform: translateY(2px);
+            box-shadow: 
+                inset 0 2px 0 rgba(255,255,255,0.3),
+                0 4px 10px rgba(37, 99, 235, 0.3);
+        }
+
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+
+        .powerup-glow { box-shadow: 0 0 10px #f472b6, 0 0 20px #f472b6; animation: pulse-glow 2s infinite; }
+        @keyframes pulse-glow { 0% { box-shadow: 0 0 0 0 rgba(244, 114, 182, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(244, 114, 182, 0); } 100% { box-shadow: 0 0 0 0 rgba(244, 114, 182, 0); } }
+
+        .avatar-bounce { animation: avatar-bounce 0.5s ease-in-out; }
+        @keyframes avatar-bounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2) translateY(-5px); } }
+        
+        .float-icon { animation: float-icon 3s ease-in-out infinite; }
+        @keyframes float-icon { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        
+        /* Button States */
+        .btn-disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(100%); }
+        .btn-active-glow { box-shadow: 0 0 15px #ef4444; border-color: #f87171; transform: scale(1.05); }
+        .pulse-available { animation: pulse-green 0.8s ease-in-out 2; }
+        @keyframes pulse-green { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); } 50% { transform: scale(1.1); box-shadow: 0 0 20px 5px rgba(34, 197, 94, 0.5); border-color: #4ade80; } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+    </style>
+</head>
+<body id="game-body" class="h-screen w-screen flex flex-col items-center justify-center text-slate-700 theme-1">
+
+    <!-- Background Shapes Container -->
+    <div id="bg-shapes" class="absolute inset-0 overflow-hidden pointer-events-none">
+        <!-- Shapes generated by JS -->
+    </div>
+
+    <!-- Top Bar -->
+    <div class="w-full max-w-md px-4 py-2 flex justify-between items-end mb-2 relative z-10">
+        <!-- Moves + Avatar -->
+        <div class="flex items-end gap-2">
+            <!-- Avatar Display -->
+            <div id="player-avatar" class="w-12 h-12 bg-white rounded-full shadow-md border-2 border-white overflow-hidden hidden transition-transform duration-300"></div>
+            <div class="flex flex-col items-center bg-white p-2 rounded-xl shadow-sm w-20">
+                <span class="text-xs text-slate-400 uppercase font-bold">Moves</span>
+                <span id="moves-display" class="text-3xl text-pink-500">25</span>
+            </div>
+        </div>
+        
+        <div class="flex flex-col items-center gap-1">
+            <h1 class="text-2xl text-white drop-shadow-md tracking-tighter" style="font-family: 'Fredoka One'; text-shadow: 2px 2px 0px rgba(0,0,0,0.1);">Jelly Quest</h1>
+            <div id="level-badge" class="text-xs bg-white text-pink-500 px-3 py-1 rounded-full font-bold shadow-sm">Level 1</div>
+        </div>
+
+        <div class="flex flex-col items-center bg-white p-2 rounded-xl shadow-sm w-20">
+            <span class="text-xs text-slate-400 uppercase font-bold">Jellies</span>
+            <span id="jellies-display" class="text-3xl text-purple-500">0</span>
+        </div>
+    </div>
+
+    <!-- Game Container -->
+    <div class="w-full max-w-md px-4 aspect-square z-10">
+        <div id="game-board">
+            <div id="grid-bg" class="grid-bg"></div>
+            <div id="candies-container"></div>
+        </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="w-full max-w-md px-4 mt-6 flex justify-between items-center gap-4 z-10">
+        <button onclick="Game.resetToLevel1()" class="bg-white border-2 border-slate-200 text-slate-400 px-4 py-2 rounded-full font-bold text-sm active:scale-95 transition-transform hover:bg-slate-50 h-10 shadow-sm">
+            Restart
+        </button>
+        
+        <!-- Panic Button -->
+        <button id="panic-btn" onclick="Game.openPowerUpMenu()" class="btn-glossy px-6 py-2 h-10 shadow-lg flex items-center gap-2">
+            <span>⚡ Power Up</span>
+        </button>
+
+        <button id="sound-toggle" onclick="Game.toggleSound()" class="bg-white border-2 border-slate-200 text-slate-400 px-4 py-2 rounded-full font-bold text-sm active:scale-95 transition-transform hover:bg-slate-50 h-10 shadow-sm">
+            Sound: On
+        </button>
+    </div>
+
+    <!-- START MODAL -->
+    <div id="start-modal" class="modal fixed inset-0 z-50 flex items-center justify-center">
+        <div class="modal-card p-8 text-center max-w-xs mx-4 transform transition-all scale-100">
+            <div class="relative z-10">
+                <div class="text-7xl mb-4 float-icon drop-shadow-sm">🍬</div>
+                <h2 class="text-4xl mb-2 modal-title tracking-tight">Sugar Rush</h2>
+                <p class="modal-text mb-8 font-medium text-lg">Match candies, clear jellies,<br>and unlock sweet friends!</p>
+                <button id="main-start-btn" onclick="Game.startGame()" class="btn-glossy w-full py-4 text-xl font-bold">
+                    START GAME
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER / LEVEL UP MODAL -->
+    <div id="game-over-modal" class="modal fixed inset-0 z-50 flex items-center justify-center hidden opacity-0 pointer-events-none">
+        <div class="modal-card p-8 text-center max-w-xs mx-4">
+            <div class="relative z-10">
+                <div class="absolute -top-6 -right-6 text-4xl animate-bounce" style="animation-delay: 0.1s">⭐</div>
+                <div class="absolute -bottom-6 -left-6 text-4xl animate-bounce" style="animation-delay: 0.2s">🎉</div>
+
+                <div id="end-emoji" class="text-7xl mb-4 float-icon">🎉</div>
+                <h2 id="end-title" class="text-3xl mb-2 modal-title font-bold">Sweet!</h2>
+                <p id="end-message" class="modal-text mb-6 font-medium text-lg">Level Complete!</p>
+                
+                <button id="end-btn" onclick="Game.nextLevel()" class="btn-glossy w-full py-3 text-lg font-bold">
+                    Next Level
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AVATAR SELECTION MODAL -->
+    <div id="avatar-modal" class="modal fixed inset-0 z-50 flex items-center justify-center hidden opacity-0 pointer-events-none">
+        <div class="modal-card p-6 text-center max-w-md mx-4 w-full">
+            <div class="relative z-10">
+                <h2 class="text-3xl mb-2 modal-title font-bold">New Friend!</h2>
+                <p class="modal-text mb-6 font-medium">Choose a companion for your journey</p>
+                
+                <div class="grid grid-cols-3 gap-4 mb-2">
+                    <!-- Option 1 -->
+                    <div onclick="Game.selectAvatar('bean')" class="cursor-pointer group relative">
+                        <div class="bg-blue-50 border-4 border-blue-100 rounded-2xl p-2 mb-2 group-hover:border-blue-400 transition-all transform group-hover:-translate-y-1 shadow-sm">
+                            <div id="preview-bean" class="w-full aspect-square"></div>
+                        </div>
+                        <div class="text-xs font-bold text-slate-600 group-hover:text-blue-500">Jelly Bean Jay</div>
+                    </div>
+                    <!-- Option 2 -->
+                    <div onclick="Game.selectAvatar('bear')" class="cursor-pointer group relative">
+                        <div class="bg-red-50 border-4 border-red-100 rounded-2xl p-2 mb-2 group-hover:border-red-400 transition-all transform group-hover:-translate-y-1 shadow-sm">
+                            <div id="preview-bear" class="w-full aspect-square"></div>
+                        </div>
+                        <div class="text-xs font-bold text-slate-600 group-hover:text-red-500">Gummy Gus</div>
+                    </div>
+                    <!-- Option 3 -->
+                    <div onclick="Game.selectAvatar('cupcake')" class="cursor-pointer group relative">
+                        <div class="bg-pink-50 border-4 border-pink-100 rounded-2xl p-2 mb-2 group-hover:border-pink-400 transition-all transform group-hover:-translate-y-1 shadow-sm">
+                            <div id="preview-cupcake" class="w-full aspect-square"></div>
+                        </div>
+                        <div class="text-xs font-bold text-slate-600 group-hover:text-pink-500">Cupcake Coco</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Power Up Menu Modal -->
+    <div id="powerup-modal" class="modal fixed inset-0 z-50 flex items-center justify-center hidden opacity-0 pointer-events-none">
+        <div class="modal-card p-6 text-center max-w-sm mx-4 w-full">
+            <h2 class="text-2xl mb-4 modal-title font-bold">Choose a Boost!</h2>
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <button onclick="Game.usePowerUp('smash')" class="bg-red-50 hover:bg-red-100 p-3 rounded-xl border-2 border-red-200 flex flex-col items-center gap-1 transition transform active:scale-95">
+                    <div class="text-2xl">🍭</div>
+                    <div class="font-bold text-red-500 text-sm">Lollipop Smash</div>
+                    <div class="text-xs text-slate-400">Destroy 1 Candy</div>
+                </button>
+                <button onclick="Game.usePowerUp('bomb')" class="bg-indigo-50 hover:bg-indigo-100 p-3 rounded-xl border-2 border-indigo-200 flex flex-col items-center gap-1 transition transform active:scale-95">
+                    <div class="text-2xl">🌈</div>
+                    <div class="font-bold text-indigo-500 text-sm">Rainbow Gift</div>
+                    <div class="text-xs text-slate-400">Get a Color Bomb</div>
+                </button>
+                <button onclick="Game.usePowerUp('moves')" class="bg-pink-50 hover:bg-pink-100 p-3 rounded-xl border-2 border-pink-200 flex flex-col items-center gap-1 transition transform active:scale-95">
+                    <div class="text-2xl">⏳</div>
+                    <div class="font-bold text-pink-500 text-sm">Sugar Rush</div>
+                    <div class="text-xs text-slate-400">+5 Moves</div>
+                </button>
+                <button onclick="Game.usePowerUp('shuffle')" class="bg-green-50 hover:bg-green-100 p-3 rounded-xl border-2 border-green-200 flex flex-col items-center gap-1 transition transform active:scale-95">
+                    <div class="text-2xl">🔀</div>
+                    <div class="font-bold text-green-500 text-sm">Shuffle</div>
+                    <div class="text-xs text-slate-400">Mix Board</div>
+                </button>
+            </div>
+            <button onclick="Game.closePowerUpMenu()" class="text-slate-400 text-sm hover:text-slate-600 underline font-bold">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * GENERATE BACKGROUND SHAPES
+         */
+        (function generateShapes() {
+            const container = document.getElementById('bg-shapes');
+            const colors = ['rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)'];
+            for(let i=0; i<8; i++) {
+                const div = document.createElement('div');
+                div.className = 'bg-shape';
+                const size = 50 + Math.random() * 100;
+                div.style.width = size + 'px';
+                div.style.height = size + 'px';
+                div.style.left = (Math.random() * 100) + '%';
+                div.style.animationDuration = (15 + Math.random() * 20) + 's';
+                div.style.animationDelay = (Math.random() * -20) + 's';
+                if(Math.random() > 0.5) div.style.borderRadius = '10%'; // Some squares
+                container.appendChild(div);
+            }
+        })();
+
+        /**
+         * SVG GENERATOR FOR CANDIES
+         */
+        const SVGs = {
+            0: (c) => `<svg viewBox="0 0 100 100" class="candy-inner"><path d="M50 85 C50 85 15 65 15 35 C15 15 35 15 50 35 C65 15 85 15 85 35 C85 65 50 85 50 85" fill="#ff4d4d" stroke="#c0392b" stroke-width="3"/><circle cx="30" cy="30" r="5" fill="rgba(255,255,255,0.6)"/></svg>`, // Red Heart
+            1: (c) => `<svg viewBox="0 0 100 100" class="candy-inner"><circle cx="50" cy="50" r="40" fill="#3498db" stroke="#2980b9" stroke-width="3"/><ellipse cx="35" cy="35" rx="10" ry="6" fill="rgba(255,255,255,0.6)" transform="rotate(-45 35 35)"/></svg>`, // Blue Ball
+            2: (c) => `<svg viewBox="0 0 100 100" class="candy-inner"><rect x="20" y="20" width="60" height="60" rx="10" fill="#2ecc71" stroke="#27ae60" stroke-width="3"/><rect x="25" y="25" width="20" height="20" rx="5" fill="rgba(255,255,255,0.4)"/></svg>`, // Green Square
+            3: (c) => `<svg viewBox="0 0 100 100" class="candy-inner"><polygon points="50,10 61,35 88,35 66,50 75,76 50,60 25,76 34,50 12,35 39,35" fill="#f1c40f" stroke="#f39c12" stroke-width="3"/><circle cx="50" cy="40" r="5" fill="rgba(255,255,255,0.6)"/></svg>`, // Yellow Star
+            4: (c) => `<svg viewBox="0 0 100 100" class="candy-inner"><path d="M50 10 L80 30 L80 70 L50 90 L20 70 L20 30 Z" fill="#9b59b6" stroke="#8e44ad" stroke-width="3"/><circle cx="35" cy="40" r="5" fill="rgba(255,255,255,0.5)"/></svg>`, // Purple Hex
+            5: (c) => `<svg viewBox="0 0 100 100" class="candy-inner"><ellipse cx="50" cy="50" rx="40" ry="25" fill="#e67e22" stroke="#d35400" stroke-width="3"/><ellipse cx="50" cy="40" rx="20" ry="8" fill="rgba(255,255,255,0.4)"/></svg>`, // Orange Oval
+            bomb: () => `<svg viewBox="0 0 100 100" class="candy-inner"><circle cx="50" cy="50" r="42" fill="#333" stroke="#000" stroke-width="2"/><circle cx="50" cy="50" r="35" fill="url(#rainbow)"/><defs><linearGradient id="rainbow" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:red;" /><stop offset="20%" style="stop-color:orange;" /><stop offset="40%" style="stop-color:yellow;" /><stop offset="60%" style="stop-color:green;" /><stop offset="80%" style="stop-color:blue;" /><stop offset="100%" style="stop-color:purple;" /></linearGradient></defs></svg>`
+        };
+
+        /**
+         * AVATAR SVGS
+         */
+        const Avatars = {
+            bean: `<svg viewBox="0 0 100 100"><defs><linearGradient id="beanGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#38bdf8" /><stop offset="100%" style="stop-color:#0284c7" /></linearGradient></defs><rect x="20" y="15" width="60" height="70" rx="30" fill="url(#beanGrad)" stroke="#0ea5e9" stroke-width="3"/><path d="M35 25 Q 50 25 65 35" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="4" stroke-linecap="round"/><circle cx="35" cy="45" r="4" fill="white"/><circle cx="65" cy="45" r="4" fill="white"/><path d="M40 60 Q 50 70 60 60" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>`,
+            bear: `<svg viewBox="0 0 100 100"><defs><linearGradient id="bearGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color:#f87171" /><stop offset="100%" style="stop-color:#dc2626" /></linearGradient></defs><circle cx="30" cy="30" r="12" fill="url(#bearGrad)"/><circle cx="70" cy="30" r="12" fill="url(#bearGrad)"/><rect x="25" y="25" width="50" height="45" rx="15" fill="url(#bearGrad)"/><path d="M30 65 L25 85 Q 50 95 75 85 L70 65 Z" fill="url(#bearGrad)"/><ellipse cx="65" cy="35" rx="5" ry="8" fill="rgba(255,255,255,0.4)" transform="rotate(-20 65 35)"/><circle cx="40" cy="45" r="3" fill="#7f1d1d"/><circle cx="60" cy="45" r="3" fill="#7f1d1d"/><ellipse cx="50" cy="55" rx="6" ry="4" fill="#7f1d1d"/></svg>`,
+            cupcake: `<svg viewBox="0 0 100 100"><path d="M30 60 L35 90 L65 90 L70 60 Z" fill="#fde047" stroke="#eab308" stroke-width="2"/><path d="M35 60 L38 90 M45 60 L46 90 M55 60 L54 90 M65 60 L62 90" stroke="#eab308" stroke-width="1"/><path d="M25 60 Q 15 40 30 35 Q 35 10 50 10 Q 65 10 70 35 Q 85 40 75 60 Z" fill="#f472b6" stroke="#db2777" stroke-width="2"/><rect x="40" y="25" width="4" height="8" rx="2" fill="white" transform="rotate(15 42 29)"/><rect x="60" y="35" width="4" height="8" rx="2" fill="#60a5fa" transform="rotate(-25 62 39)"/><rect x="35" y="45" width="4" height="8" rx="2" fill="#facc15" transform="rotate(45 37 49)"/><circle cx="42" cy="50" r="2.5" fill="#831843"/><circle cx="58" cy="50" r="2.5" fill="#831843"/><path d="M47 55 Q 50 58 53 55" fill="none" stroke="#831843" stroke-width="2" stroke-linecap="round"/></svg>`
+        };
+
+        /**
+         * AUDIO SYSTEM
+         */
+        const AudioSys = {
+            ctx: null,
+            enabled: true,
+            init: function() {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+            },
+            play: function(type, count = 1) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                
+                // Helper to play a tone
+                const tone = (freq, type, dur, vol=0.1, delay=0) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now + delay);
+                    gain.gain.setValueAtTime(vol, now + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + delay);
+                    osc.stop(now + delay + dur);
+                };
+
+                const freqs = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50]; 
+
+                if (type === 'swap') {
+                    tone(300, 'sine', 0.1, 0.1);
+                } 
+                else if (type === 'match') {
+                    const freq = freqs[Math.floor(Math.random() * freqs.length)];
+                    tone(freq, 'sine', 0.4, 0.1); 
+                    tone(freq * 2, 'triangle', 0.2, 0.05, 0.05); 
+                }
+                else if (type === 'match4') {
+                    tone(440, 'square', 0.15, 0.05);
+                    tone(880, 'square', 0.25, 0.05, 0.1);
+                }
+                else if (type === 'stripe-blast') {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.3);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                }
+                else if (type === 'match5') {
+                    freqs.forEach((f, i) => tone(f * 2, 'sine', 0.3, 0.05, i * 0.04));
+                }
+                else if (type === 'spawn') {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.2);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.linearRampToValueAtTime(0.3, now + 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                }
+                else if (type === 'jelly') {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(350, now);
+                    osc.frequency.linearRampToValueAtTime(600, now + 0.08); 
+                    osc.frequency.exponentialRampToValueAtTime(200, now + 0.25); 
+                    const vol = Math.min(0.5, 0.25 + (count * 0.1));
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(vol, now + 0.02); 
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                }
+                else if (type === 'shatter') {
+                    // Mellow "Magic Pop"
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(50, now + 0.2); 
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+
+                    tone(880, 'triangle', 0.3, 0.1); 
+                    tone(1174.66, 'sine', 0.4, 0.05, 0.05);
+                }
+                else if (type === 'bad') {
+                    tone(150, 'sawtooth', 0.2, 0.05);
+                } 
+                else if (type === 'win') {
+                    [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, i) => {
+                        tone(f, 'triangle', 0.6, 0.08, i * 0.1);
+                    });
+                }
+            }
+        };
+
+        /**
+         * GAME LOGIC
+         */
+        const Game = {
+            rows: 8,
+            cols: 8,
+            colors: 6, 
+            level: 1, 
+            grid: [],
+            jellies: [],
+            width: 0, 
+            selected: null,
+            isAnimating: false,
+            score: 0,
+            moves: 25,
+            targetJellies: 0,
+            candiesEl: null,
+            bgEl: null,
+            boardEl: null,
+            wonLevel: false,
+            
+            // Power Up State
+            powerUpUsed: false,
+            isSmashing: false,
+            
+            // Avatar State
+            avatarUnlocked: false,
+            avatarChosen: null,
+
+            init: function() {
+                // DOM refs
+                this.candiesEl = document.getElementById('candies-container');
+                this.bgEl = document.getElementById('grid-bg');
+                this.boardEl = document.getElementById('game-board');
+                
+                // Configure Difficulty based on Level
+                this.configureDifficulty();
+                
+                // Set Background Theme
+                this.updateTheme();
+
+                // Reset State
+                this.grid = [];
+                this.jellies = [];
+                this.score = 0;
+                this.isAnimating = false;
+                this.selected = null;
+                this.startPos = null;
+                this.wonLevel = false;
+                
+                // Reset Powerups
+                this.powerUpUsed = false;
+                this.isSmashing = false;
+                this.updatePowerUpUI();
+                
+                // Initialize Avatars
+                document.getElementById('preview-bean').innerHTML = Avatars.bean;
+                document.getElementById('preview-bear').innerHTML = Avatars.bear;
+                document.getElementById('preview-cupcake').innerHTML = Avatars.cupcake;
+                
+                // Update UI
+                document.getElementById('start-modal').classList.add('hidden');
+                document.getElementById('game-over-modal').classList.add('hidden', 'opacity-0', 'pointer-events-none');
+                document.getElementById('avatar-modal').classList.add('hidden', 'opacity-0', 'pointer-events-none');
+                
+                document.getElementById('moves-display').innerText = this.moves;
+                document.getElementById('level-badge').innerText = `Level ${this.level}`;
+
+                // Setup Inputs
+                this.setupInputListeners();
+
+                // Setup Grid
+                this.createGrid();
+                this.renderJellies(); 
+                this.renderBoard();
+                this.checkJellyCount();
+                
+                // Render Avatar if exists
+                this.renderAvatar();
+            },
+            
+            updateTheme: function() {
+                const body = document.getElementById('game-body');
+                // Remove existing themes
+                body.classList.remove('theme-1', 'theme-2', 'theme-3', 'theme-4', 'theme-5');
+                // Calculate theme based on level (cycle every 5 levels)
+                const themeIndex = ((this.level - 1) % 5) + 1;
+                body.classList.add(`theme-${themeIndex}`);
+            },
+
+            saveGame: function() {
+                const data = {
+                    level: this.level,
+                    avatarChosen: this.avatarChosen,
+                    avatarUnlocked: this.avatarUnlocked
+                };
+                localStorage.setItem('sugarRushSave', JSON.stringify(data));
+            },
+
+            loadGame: function() {
+                const saved = localStorage.getItem('sugarRushSave');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    this.level = data.level;
+                    this.avatarChosen = data.avatarChosen;
+                    this.avatarUnlocked = data.avatarUnlocked;
+                }
+            },
+
+            configureDifficulty: function() {
+                if (this.level === 1) {
+                    this.colors = 5; 
+                    this.moves = 35; 
+                } else if (this.level === 2) {
+                    this.colors = 5; 
+                    this.moves = 30; 
+                } else if (this.level === 3) {
+                    this.colors = 6; 
+                    this.moves = 35; 
+                } else {
+                    this.colors = 6;
+                    this.moves = 35 - Math.min(10, Math.floor((this.level - 4) / 2)); 
+                }
+            },
+
+            /* --- AVATAR SYSTEM --- */
+            
+            renderAvatar: function() {
+                const container = document.getElementById('player-avatar');
+                if (this.avatarChosen) {
+                    container.classList.remove('hidden');
+                    container.innerHTML = Avatars[this.avatarChosen];
+                } else {
+                    container.classList.add('hidden');
+                }
+            },
+            
+            triggerAvatarReaction: function() {
+                if (!this.avatarChosen) return;
+                const container = document.getElementById('player-avatar');
+                container.classList.remove('avatar-bounce');
+                void container.offsetWidth; // reflow
+                container.classList.add('avatar-bounce');
+            },
+            
+            selectAvatar: function(id) {
+                this.avatarChosen = id;
+                this.avatarUnlocked = true;
+                this.saveGame();
+                document.getElementById('avatar-modal').classList.add('hidden', 'opacity-0', 'pointer-events-none');
+                this.nextLevel(); // Proceed to level 6 logic
+            },
+
+            /* --- POWER UP SYSTEM --- */
+            
+            openPowerUpMenu: function() {
+                if(this.powerUpUsed) return;
+                document.getElementById('powerup-modal').classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+            },
+
+            closePowerUpMenu: function() {
+                document.getElementById('powerup-modal').classList.add('hidden', 'opacity-0', 'pointer-events-none');
+            },
+
+            updatePowerUpUI: function() {
+                const btn = document.getElementById('panic-btn');
+                if(this.powerUpUsed) {
+                    btn.classList.add('btn-disabled');
+                    btn.classList.remove('btn-glossy', 'hover:scale-105');
+                    btn.innerHTML = '<span>⚡ Used</span>';
+                } else {
+                    btn.classList.remove('btn-disabled');
+                    btn.classList.add('btn-glossy', 'hover:scale-105');
+                    btn.innerHTML = '<span>⚡ Power Up</span>';
+                }
+                this.boardEl.classList.remove('cursor-crosshair');
+            },
+
+            usePowerUp: function(type) {
+                this.closePowerUpMenu();
+                this.powerUpUsed = true;
+                this.updatePowerUpUI();
+                AudioSys.play('spawn');
+
+                if (type === 'smash') {
+                    this.isSmashing = true;
+                    this.boardEl.classList.add('cursor-crosshair');
+                } 
+                else if (type === 'bomb') {
+                    const candidates = [];
+                    for(let r=0; r<this.rows; r++) {
+                        for(let c=0; c<this.cols; c++) {
+                            if(this.grid[r][c] && !this.grid[r][c].special) candidates.push({r,c});
+                        }
+                    }
+                    if(candidates.length > 0) {
+                        const target = candidates[Math.floor(Math.random() * candidates.length)];
+                        this.grid[target.r][target.c] = {
+                            type: 99,
+                            special: 'bomb',
+                            id: Math.random().toString(36).substr(2, 9)
+                        };
+                        this.createCandyDOM(target.r, target.c); 
+                        const el = document.getElementById(`candy-${this.grid[target.r][target.c].id}`);
+                        if(el) el.querySelector('.candy-inner').classList.add('spawn-pulse');
+                    }
+                }
+                else if (type === 'moves') {
+                    this.moves += 5;
+                    document.getElementById('moves-display').innerText = this.moves;
+                    AudioSys.play('win');
+                }
+                else if (type === 'shuffle') {
+                    const allCandies = [];
+                    for(let r=0; r<this.rows; r++) {
+                        for(let c=0; c<this.cols; c++) {
+                            if(this.grid[r][c]) allCandies.push(this.grid[r][c]);
+                        }
+                    }
+                    for (let i = allCandies.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [allCandies[i], allCandies[j]] = [allCandies[j], allCandies[i]];
+                    }
+                    let idx = 0;
+                    this.candiesEl.innerHTML = '';
+                    for(let r=0; r<this.rows; r++) {
+                        for(let c=0; c<this.cols; c++) {
+                            if(idx < allCandies.length) {
+                                this.grid[r][c] = allCandies[idx++];
+                                this.createCandyDOM(r, c);
+                            }
+                        }
+                    }
+                }
+            },
+
+            setupInputListeners: function() {
+                // We attach to the board container
+                const handler = (e) => {
+                    if (this.isAnimating) return;
+                    if(e.type === 'touchstart') e.preventDefault();
+
+                    const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+                    // Hit Test against background cells
+                    const targetEl = document.elementFromPoint(clientX, clientY);
+                    const cell = targetEl ? targetEl.closest('.grid-cell') : null;
+
+                    if (cell && cell.dataset.r !== undefined) {
+                        const r = parseInt(cell.dataset.r);
+                        const c = parseInt(cell.dataset.c);
+                        
+                        this.handleInputStart(r, c, clientX, clientY);
+                    }
+                };
+
+                this.boardEl.onmousedown = handler;
+                this.boardEl.ontouchstart = handler;
+            },
+
+            startGame: function() {
+                AudioSys.init();
+                // Load uses saved level if available
+                this.init();
+            },
+
+            resetToLevel1: function() {
+                this.level = 1;
+                this.avatarChosen = null; // Reset avatar on full restart
+                this.avatarUnlocked = false;
+                this.saveGame(); // Overwrite save
+                this.init();
+            },
+
+            nextLevel: function() {
+                if(this.wonLevel) {
+                    this.level++;
+                    this.saveGame();
+                    
+                    // Trigger Avatar Selection if just finished Level 5 (so moving to 6)
+                    // and haven't chosen yet
+                    if(this.level === 6 && !this.avatarUnlocked) {
+                        document.getElementById('game-over-modal').classList.add('hidden', 'opacity-0', 'pointer-events-none');
+                        document.getElementById('avatar-modal').classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+                        return; // Halt init until chosen
+                    }
+                }
+                // If lost, we just retry same level
+                this.init();
+            },
+
+            toggleSound: function() {
+                AudioSys.enabled = !AudioSys.enabled;
+                document.getElementById('sound-toggle').innerText = `Sound: ${AudioSys.enabled ? 'On' : 'Off'}`;
+            },
+
+            createGrid: function() {
+                for (let r = 0; r < this.rows; r++) {
+                    this.grid[r] = [];
+                    this.jellies[r] = [];
+                    for (let c = 0; c < this.cols; c++) {
+                        // Create Candy
+                        let type;
+                        do {
+                            type = Math.floor(Math.random() * this.colors);
+                        } while (
+                            (r >= 2 && this.grid[r-1][c].type === type && this.grid[r-2][c].type === type) ||
+                            (c >= 2 && this.grid[r][c-1].type === type && this.grid[r][c-2].type === type)
+                        );
+                        
+                        this.grid[r][c] = {
+                            type: type,
+                            special: null, 
+                            id: Math.random().toString(36).substr(2, 9)
+                        };
+
+                        // Jelly Pattern based on Level
+                        let isJelly = false;
+                        if (this.level === 1) {
+                            // Level 1: Very Easy 3x3 center
+                            if (r >= 2 && r <= 4 && c >= 2 && c <= 4) isJelly = true;
+                        } else if (this.level === 2) {
+                            // Level 2: Easy 4x4 center
+                            if (r >= 2 && r <= 5 && c >= 2 && c <= 5) isJelly = true;
+                        } else if (this.level === 3) {
+                            // Level 3: Checkerboard (Standard)
+                            if ((r + c) % 2 === 0 || (r > 2 && r < 5 && c > 2 && c < 5)) isJelly = true;
+                        } else {
+                            // Level 4+ (Full board or ring)
+                            if(this.level % 2 === 0) {
+                                // Ring
+                                if (r === 0 || r === 7 || c === 0 || c === 7 || (r > 2 && r < 5 && c > 2 && c < 5)) isJelly = true;
+                            } else {
+                                // Full Checkers
+                                if((r + c) % 2 === 0) isJelly = true;
+                            }
+                        }
+                        this.jellies[r][c] = isJelly;
+                    }
+                }
+            },
+
+            renderJellies: function() {
+                this.bgEl.innerHTML = '';
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'grid-cell';
+                        // Add coordinates to DOM for hit testing
+                        cell.dataset.r = r;
+                        cell.dataset.c = c;
+                        
+                        if (this.jellies[r][c]) {
+                            const jelly = document.createElement('div');
+                            jelly.className = 'jelly';
+                            jelly.id = `jelly-${r}-${c}`;
+                            cell.appendChild(jelly);
+                        }
+                        this.bgEl.appendChild(cell);
+                    }
+                }
+            },
+
+            renderBoard: function() {
+                this.candiesEl.innerHTML = '';
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        this.createCandyDOM(r, c);
+                    }
+                }
+            },
+
+            createCandyDOM: function(r, c) {
+                const data = this.grid[r][c];
+                if (!data) return; 
+                
+                const el = document.createElement('div');
+                el.className = `candy`;
+                if(data.special === 'h') el.classList.add('special-horizontal');
+                if(data.special === 'v') el.classList.add('special-vertical');
+                if(data.special === 'bomb') el.classList.add('special-bomb');
+                
+                el.id = `candy-${data.id}`;
+                el.style.transform = `translate(${c * 100}%, ${r * 100}%)`;
+                
+                if(data.special === 'bomb') {
+                    el.innerHTML = SVGs['bomb']();
+                } else {
+                    el.innerHTML = SVGs[data.type]();
+                }
+
+                this.candiesEl.appendChild(el);
+            },
+
+            /* INPUT HANDLING */
+            startPos: null,
+            
+            handleInputStart: function(r, c, x, y) {
+                if (this.isAnimating) return;
+
+                // --- SMASH LOGIC ---
+                if (this.isSmashing) {
+                    if(this.grid[r][c]) {
+                        // Exit smash mode explicitly
+                        this.isSmashing = false;
+                        this.boardEl.classList.remove('cursor-crosshair');
+                        this.updatePowerUpUI(); // Ensure UI reflects state
+
+                        AudioSys.play('shatter'); 
+                        
+                        // Visual Smash Effect
+                        const candy = this.grid[r][c];
+                        const el = document.getElementById(`candy-${candy.id}`);
+                        
+                        // Logic Removal
+                        this.grid[r][c] = null;
+                        this.createParticles(r, c);
+                        this.clearJelly(r, c);
+
+                        // Visual Animation
+                        if(el) {
+                            el.style.transition = 'transform 0.2s ease-in, opacity 0.2s';
+                            el.style.transform += ' scale(1.5) rotate(15deg)'; // Crack/Expand
+                            el.style.opacity = '0';
+                            
+                            // More particles for smash
+                            this.createParticles(r, c); // Double effect
+                            
+                            setTimeout(() => {
+                                el.remove();
+                                // Trigger fall
+                                setTimeout(async () => {
+                                    await this.dropCandies();
+                                    await this.fillBoard();
+                                    const newMatches = this.findMatches();
+                                    if(newMatches.length > 0) await this.processMatches(newMatches);
+                                    else this.checkJellyCount();
+                                }, 100);
+                            }, 200);
+                        }
+                    }
+                    return;
+                }
+                // -------------------
+
+                if (this.startPos) return;
+
+                this.startPos = { r, c, x, y };
+                
+                // CLICK-TO-SWAP
+                if (this.selected) {
+                    const s = this.selected;
+                    const isNeighbor = Math.abs(s.r - r) + Math.abs(s.c - c) === 1; 
+                    
+                    if (isNeighbor) {
+                        this.attemptSwap(s.r, s.c, r, c);
+                        const prevEl = document.getElementById(`candy-${this.grid[s.r][s.c].id}`);
+                        if(prevEl) prevEl.classList.remove('selected');
+                        this.selected = null;
+                        this.startPos = null;
+                        return;
+                    }
+                }
+
+                // Select visual
+                if (this.selected) {
+                    const prevEl = document.getElementById(`candy-${this.grid[this.selected.r][this.selected.c].id}`);
+                    if(prevEl) prevEl.classList.remove('selected');
+                }
+                
+                // Toggle selection
+                if (this.selected && this.selected.r === r && this.selected.c === c) {
+                    this.selected = null;
+                    this.startPos = null;
+                    return;
+                }
+
+                this.selected = { r, c };
+                const curEl = document.getElementById(`candy-${this.grid[r][c].id}`);
+                curEl.classList.add('selected');
+
+                const upHandler = (e) => {
+                    const clientX = e.type.includes('touch') ? e.changedTouches[0].clientX : e.clientX;
+                    const clientY = e.type.includes('touch') ? e.changedTouches[0].clientY : e.clientY;
+                    this.handleInputEnd(clientX, clientY);
+                    document.removeEventListener('mouseup', upHandler);
+                    document.removeEventListener('touchend', upHandler);
+                };
+                document.addEventListener('mouseup', upHandler);
+                document.addEventListener('touchend', upHandler);
+            },
+
+            handleInputEnd: function(endX, endY) {
+                if (!this.startPos) return;
+
+                const dx = endX - this.startPos.x;
+                const dy = endY - this.startPos.y;
+                const absDx = Math.abs(dx);
+                const absDy = Math.abs(dy);
+
+                if (Math.max(absDx, absDy) > 30) {
+                    let r = this.startPos.r;
+                    let c = this.startPos.c;
+                    let targetR = r;
+                    let targetC = c;
+
+                    if (absDx > absDy) {
+                        targetC += dx > 0 ? 1 : -1;
+                    } else {
+                        targetR += dy > 0 ? 1 : -1;
+                    }
+
+                    if (targetR >= 0 && targetR < this.rows && targetC >= 0 && targetC < this.cols) {
+                        this.attemptSwap(r, c, targetR, targetC);
+                    }
+                    
+                    if(this.grid[r] && this.grid[r][c]) {
+                        const el = document.getElementById(`candy-${this.grid[r][c].id}`);
+                        if(el) el.classList.remove('selected');
+                    }
+                    this.selected = null;
+                }
+                
+                this.startPos = null;
+            },
+
+            attemptSwap: async function(r1, c1, r2, c2) {
+                this.isAnimating = true;
+
+                const candy1 = this.grid[r1][c1];
+                const candy2 = this.grid[r2][c2];
+
+                // Visual Swap
+                await this.animateSwap(candy1, candy2, r1, c1, r2, c2);
+
+                // Logic Swap
+                this.grid[r1][c1] = candy2;
+                this.grid[r2][c2] = candy1;
+
+                // Check Special Swap (Color Bomb)
+                let matchFound = false;
+                if (candy1.special === 'bomb' || candy2.special === 'bomb') {
+                    matchFound = true;
+                    // Handle Bomb Logic
+                    if(candy1.special === 'bomb' && candy2.special === 'bomb') {
+                        // Double Bomb Combo
+                        await this.destroyAll();
+                    } else if (candy1.special === 'bomb') {
+                        // FIX: candy1 (bomb) is now at r2, c2. We must target r2, c2.
+                        await this.triggerColorBomb(r2, c2, candy2.type); 
+                    } else {
+                        // FIX: candy2 (bomb) is now at r1, c1. We must target r1, c1.
+                        await this.triggerColorBomb(r1, c1, candy1.type);
+                    }
+                } else {
+                    // Standard Match Check
+                    const matches = this.findMatches();
+                    if (matches.length > 0) {
+                        matchFound = true;
+                        this.decrementMoves();
+                        await this.processMatches(matches);
+                    }
+                }
+
+                if (!matchFound) {
+                    AudioSys.play('bad');
+                    
+                    const el1 = document.getElementById(`candy-${candy1.id}`);
+                    const el2 = document.getElementById(`candy-${candy2.id}`);
+                    
+                    // FIX: Apply shake to INNER element. 
+                    const inner1 = el1 ? el1.querySelector('.candy-inner') : null;
+                    const inner2 = el2 ? el2.querySelector('.candy-inner') : null;
+
+                    if (inner1) inner1.classList.add('shake');
+                    if (inner2) inner2.classList.add('shake');
+                    
+                    await new Promise(r => setTimeout(r, 400));
+                    
+                    if (inner1) inner1.classList.remove('shake');
+                    if (inner2) inner2.classList.remove('shake');
+
+                    // Swap logic back
+                    this.grid[r1][c1] = candy1;
+                    this.grid[r2][c2] = candy2;
+                    
+                    // Visual swap back
+                    await this.animateSwap(candy1, candy2, r2, c2, r1, c1);
+                }
+
+                if(this.selected) {
+                     const el = document.getElementById(`candy-${this.grid[this.selected.r]?.[this.selected.c]?.id}`);
+                     if(el) el.classList.remove('selected');
+                     this.selected = null;
+                }
+
+                this.isAnimating = false;
+            },
+
+            animateSwap: function(c1, c2, r1, c1Pos, r2, c2Pos) {
+                return new Promise(resolve => {
+                    const el1 = document.getElementById(`candy-${c1.id}`);
+                    const el2 = document.getElementById(`candy-${c2.id}`);
+
+                    if(!el1 || !el2) { resolve(); return; }
+
+                    el1.style.transform = `translate(${c2Pos * 100}%, ${r2 * 100}%)`;
+                    el2.style.transform = `translate(${c1Pos * 100}%, ${r1 * 100}%)`;
+                    AudioSys.play('swap');
+
+                    setTimeout(resolve, 250);
+                });
+            },
+
+            findMatches: function() {
+                const matched = new Set();
+                
+                // Horizontal
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols - 2; c++) {
+                        // FIX: Check if cell exists
+                        if (!this.grid[r][c]) continue;
+
+                        const type = this.grid[r][c].type;
+                        if(type === -1 || type === 99) continue; // Skip bombs from matching
+                        
+                        let matchLen = 1;
+                        // FIX: Check if next cell exists
+                        while (c + matchLen < this.cols && this.grid[r][c + matchLen] && this.grid[r][c + matchLen].type === type) {
+                            matchLen++;
+                        }
+                        if (matchLen >= 3) {
+                            for (let i = 0; i < matchLen; i++) matched.add(`${r},${c+i}`);
+                            // Detect Special Creation
+                            if(matchLen >= 4) {
+                                // Randomize spawn position within the match
+                                const offset = Math.floor(Math.random() * matchLen);
+                                this.queueSpecialCreation(r, c + offset, matchLen, 'h');
+                            }
+                        }
+                        c += matchLen - 1;
+                    }
+                }
+
+                // Vertical
+                for (let c = 0; c < this.cols; c++) {
+                    for (let r = 0; r < this.rows - 2; r++) {
+                        // FIX: Check if cell exists
+                        if (!this.grid[r][c]) continue;
+
+                        const type = this.grid[r][c].type;
+                        if(type === -1 || type === 99) continue; // Skip bombs from matching
+                        
+                        let matchLen = 1;
+                        // FIX: Check if next cell exists
+                        while (r + matchLen < this.rows && this.grid[r + matchLen][c] && this.grid[r + matchLen][c].type === type) {
+                            matchLen++;
+                        }
+                        if (matchLen >= 3) {
+                            for (let i = 0; i < matchLen; i++) matched.add(`${r+i},${c}`);
+                            if(matchLen >= 4) {
+                                // Randomize spawn position within the match
+                                const offset = Math.floor(Math.random() * matchLen);
+                                this.queueSpecialCreation(r + offset, c, matchLen, 'v');
+                            }
+                        }
+                        r += matchLen - 1;
+                    }
+                }
+                
+                return Array.from(matched).map(str => {
+                    const [r, c] = str.split(',').map(Number);
+                    return {r, c};
+                });
+            },
+
+            specialQueue: [],
+            queueSpecialCreation: function(r, c, len, dir) {
+                let type = (len >= 5) ? 'bomb' : ((dir === 'h') ? 'v' : 'h'); 
+                this.specialQueue.push({r, c, type});
+            },
+
+            processMatches: async function(matches) {
+                // 1. EXPAND MATCHES FOR SPECIALS (Stripes/Lines/Bombs)
+                const allTargets = new Set();
+                const targetArray = [];
+
+                const add = (r, c) => {
+                    const key = `${r},${c}`;
+                    if(!allTargets.has(key)) {
+                        allTargets.add(key);
+                        targetArray.push({r, c});
+                    }
+                };
+
+                // Add initial matches
+                matches.forEach(m => add(m.r, m.c));
+
+                // Process chain reactions (BFS)
+                let hasStripeAction = false;
+                let hasBombAction = false; // Track if a bomb explodes
+
+                for(let i=0; i<targetArray.length; i++) {
+                    const t = targetArray[i];
+                    if(this.grid[t.r] && this.grid[t.r][t.c]) {
+                        const candy = this.grid[t.r][t.c];
+                        
+                        if (candy.special === 'h') {
+                            hasStripeAction = true;
+                            // Add row
+                            for(let c=0; c<this.cols; c++) add(t.r, c);
+                        } 
+                        else if (candy.special === 'v') {
+                            hasStripeAction = true;
+                            // Add col
+                            for(let r=0; r<this.rows; r++) add(r, t.c);
+                        }
+                        else if (candy.special === 'bomb') {
+                            hasBombAction = true;
+                            // Auto-detonate: Pick a random color and destroy all of them
+                            const randomType = Math.floor(Math.random() * this.colors);
+                            for(let r=0; r<this.rows; r++){
+                                for(let c=0; c<this.cols; c++){
+                                    if(this.grid[r][c] && this.grid[r][c].type === randomType) {
+                                        add(r, c);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // TRIGGER AVATAR ANIMATION if match occurs
+                if(targetArray.length > 0) this.triggerAvatarReaction();
+
+                // SOUND LOGIC
+                let jellyCount = 0;
+                let hasBombCreate = false;
+                let hasStripeCreate = false;
+
+                this.specialQueue.forEach(s => {
+                    if (s.type === 'bomb') hasBombCreate = true;
+                    else hasStripeCreate = true;
+                });
+
+                // Use the EXPANDED target list for jelly counting
+                targetArray.forEach(m => {
+                    if (this.jellies[m.r][m.c]) jellyCount++;
+                });
+
+                // Priority: Bomb Explode > Bomb Create > Stripe Explode > Stripe Create > Match
+                if (hasBombAction) AudioSys.play('match5');
+                else if (hasBombCreate) AudioSys.play('match5'); 
+                else if (hasStripeCreate) AudioSys.play('match4');
+                else if (hasStripeAction) AudioSys.play('stripe-blast'); 
+                else AudioSys.play('match');
+                
+                if (jellyCount > 0) AudioSys.play('jelly', jellyCount);
+
+                // Play SPAWN SOUND if creating new specials
+                if(this.specialQueue.length > 0) {
+                     setTimeout(() => AudioSys.play('spawn'), 150);
+                }
+
+                // DESTRUCTION LOOP using expanded targets
+                targetArray.forEach(m => {
+                    if(!this.grid[m.r][m.c]) return;
+
+                    this.createParticles(m.r, m.c);
+                    this.clearJelly(m.r, m.c);
+                    
+                    const candy = this.grid[m.r][m.c];
+                    
+                    this.grid[m.r][m.c] = null; 
+                    const el = document.getElementById(`candy-${candy.id}`);
+                    if(el) {
+                        el.style.transition = 'transform 0.1s, opacity 0.1s';
+                        el.style.transform += ' scale(0.5)';
+                        el.style.opacity = '0';
+                        setTimeout(() => el.remove(), 100);
+                    }
+                });
+
+                // Create NEW specials
+                this.specialQueue.forEach(s => {
+                    const newId = Math.random().toString(36).substr(2, 9);
+                    // FIX: Ensure bombs are type 99 so they don't match
+                    const colorType = (s.type === 'bomb') ? 99 : this.grid[s.r][s.c]?.type ?? Math.floor(Math.random()*this.colors);
+                    
+                    this.grid[s.r][s.c] = {
+                        type: colorType,
+                        special: s.type,
+                        id: newId
+                    };
+                    this.createCandyDOM(s.r, s.c);
+
+                    const newEl = document.getElementById(`candy-${newId}`);
+                    if(newEl) {
+                        const inner = newEl.querySelector('.candy-inner');
+                        if(inner) inner.classList.add('spawn-pulse');
+                    }
+                });
+                this.specialQueue = [];
+
+                await new Promise(r => setTimeout(r, 150)); 
+
+                await this.dropCandies();
+                await this.fillBoard();
+
+                const newMatches = this.findMatches();
+                if (newMatches.length > 0) {
+                    await new Promise(r => setTimeout(r, 300));
+                    await this.processMatches(newMatches);
+                } else {
+                    this.checkJellyCount();
+                }
+            },
+
+            dropCandies: async function() {
+                let moved = false;
+                for (let c = 0; c < this.cols; c++) {
+                    for (let r = this.rows - 1; r >= 0; r--) {
+                        if (this.grid[r][c] === null) {
+                            for (let k = r - 1; k >= 0; k--) {
+                                if (this.grid[k][c] !== null) {
+                                    this.grid[r][c] = this.grid[k][c];
+                                    this.grid[k][c] = null;
+                                    
+                                    const el = document.getElementById(`candy-${this.grid[r][c].id}`);
+                                    el.style.transform = `translate(${c * 100}%, ${r * 100}%)`;
+                                    moved = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if(moved) await new Promise(r => setTimeout(r, 250));
+            },
+
+            fillBoard: async function() {
+                for (let c = 0; c < this.cols; c++) {
+                    for (let r = 0; r < this.rows; r++) {
+                        if (this.grid[r][c] === null) {
+                            this.grid[r][c] = {
+                                type: Math.floor(Math.random() * this.colors),
+                                special: null,
+                                id: Math.random().toString(36).substr(2, 9)
+                            };
+                            
+                            const data = this.grid[r][c];
+                            const el = document.createElement('div');
+                            el.className = 'candy';
+                            el.innerHTML = SVGs[data.type]();
+                            el.id = `candy-${data.id}`;
+                            el.style.transform = `translate(${c * 100}%, -100%)`;
+                            this.candiesEl.appendChild(el);
+
+                            el.offsetHeight; 
+
+                            el.style.transform = `translate(${c * 100}%, ${r * 100}%)`;
+                        }
+                    }
+                }
+                await new Promise(r => setTimeout(r, 250));
+            },
+
+            clearJelly: function(r, c) {
+                if (this.jellies[r][c]) {
+                    this.jellies[r][c] = false;
+                    const el = document.getElementById(`jelly-${r}-${c}`);
+                    if (el) {
+                        el.style.transform = 'scale(1.5)';
+                        el.style.opacity = '0';
+                        setTimeout(() => el.remove(), 300);
+                        this.score += 100;
+                    }
+                }
+            },
+
+            checkJellyCount: function() {
+                let count = 0;
+                for(let r=0; r<this.rows; r++) {
+                    for(let c=0; c<this.cols; c++) {
+                        if(this.jellies[r][c]) count++;
+                    }
+                }
+                document.getElementById('jellies-display').innerText = count;
+
+                if (count === 0) {
+                    this.gameOver(true);
+                } else if (this.moves <= 0) {
+                    this.gameOver(false);
+                }
+            },
+
+            decrementMoves: function() {
+                this.moves--;
+                document.getElementById('moves-display').innerText = this.moves;
+            },
+
+            createParticles: function(r, c) {
+                const rect = this.bgEl.getBoundingClientRect();
+                const cellW = rect.width / this.cols;
+                const cellH = rect.height / this.rows;
+                const x = (c * cellW) + (cellW/2);
+                const y = (r * cellH) + (cellH/2);
+
+                for(let i=0; i<5; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'particle';
+                    p.style.left = x + 'px';
+                    p.style.top = y + 'px';
+                    p.style.width = '10px';
+                    p.style.height = '10px';
+                    p.style.backgroundColor = ['#ff4d4d', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6'][Math.floor(Math.random()*5)];
+                    p.style.borderRadius = '50%';
+                    
+                    const angle = Math.random() * Math.PI * 2;
+                    const vel = 50 + Math.random() * 50;
+                    const tx = Math.cos(angle) * vel;
+                    const ty = Math.sin(angle) * vel;
+                    
+                    p.animate([
+                        { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                        { transform: `translate(${tx}px, ${ty}px) scale(0)`, opacity: 0 }
+                    ], {
+                        duration: 600,
+                        easing: 'ease-out'
+                    }).onfinish = () => p.remove();
+
+                    this.bgEl.parentElement.appendChild(p);
+                }
+            },
+
+            triggerColorBomb: async function(bombR, bombC, targetType) {
+                AudioSys.play('win'); 
+                
+                const targets = [];
+                for(let r=0; r<this.rows; r++){
+                    for(let c=0; c<this.cols; c++){
+                        if(this.grid[r][c] && this.grid[r][c].type === targetType) {
+                            targets.push({r, c});
+                        }
+                    }
+                }
+                
+                targets.push({r: bombR, c: bombC});
+
+                for(let t of targets) {
+                    // FIX: Ensure candy still exists before processing (prevents duplicate bomb crash)
+                    if(!this.grid[t.r][t.c]) continue;
+
+                    this.createParticles(t.r, t.c);
+                    this.clearJelly(t.r, t.c);
+                    const el = document.getElementById(`candy-${this.grid[t.r][t.c].id}`);
+                    if(el) {
+                        el.style.transition = 'transform 0.5s';
+                        el.style.transform += ' scale(0)';
+                    }
+                    this.grid[t.r][t.c] = null;
+                }
+
+                await new Promise(r => setTimeout(r, 600));
+
+                this.renderBoard(); 
+                
+                await this.dropCandies();
+                await this.fillBoard();
+                
+                const newMatches = this.findMatches();
+                if(newMatches.length > 0) await this.processMatches(newMatches);
+                else this.checkJellyCount();
+            },
+            
+            destroyAll: async function() {
+                 AudioSys.play('win');
+                 const targets = [];
+                 for(let r=0; r<this.rows; r++){
+                    for(let c=0; c<this.cols; c++){
+                        targets.push({r, c});
+                    }
+                 }
+                 
+                 for(let t of targets) {
+                     if(!this.grid[t.r][t.c]) continue;
+                     this.createParticles(t.r, t.c);
+                     this.clearJelly(t.r, t.c);
+                     const el = document.getElementById(`candy-${this.grid[t.r][t.c].id}`);
+                     if(el) {
+                        el.style.transition = 'transform 0.5s';
+                        el.style.transform += ' scale(0)';
+                     }
+                     this.grid[t.r][t.c] = null;
+                 }
+                 
+                 await new Promise(r => setTimeout(r, 600));
+                 this.renderBoard();
+                 await this.dropCandies();
+                 await this.fillBoard();
+                 const newMatches = this.findMatches();
+                 if(newMatches.length > 0) await this.processMatches(newMatches);
+                 else this.checkJellyCount();
+            },
+
+            gameOver: function(win) {
+                this.wonLevel = win;
+                const modal = document.getElementById('game-over-modal');
+                const title = document.getElementById('end-title');
+                const msg = document.getElementById('end-message');
+                const emoji = document.getElementById('end-emoji');
+                const btn = document.getElementById('end-btn');
+
+                modal.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+                
+                if (win) {
+                    AudioSys.play('win');
+                    emoji.innerText = '🎉';
+                    title.innerText = 'Sweet Victory!';
+                    msg.innerText = `Level ${this.level} Complete!`;
+                    btn.innerText = "Next Level";
+                } else {
+                    AudioSys.play('bad');
+                    emoji.innerText = '😢';
+                    title.innerText = 'Out of Moves';
+                    msg.innerText = 'Don\'t give up, try again!';
+                    btn.innerText = "Retry Level";
+                }
+            }
+        };
+
+        window.onload = function() {
+            // Check for save game immediately on load
+            Game.loadGame();
+            if (Game.level > 1) {
+                const btn = document.getElementById('main-start-btn');
+                if(btn) btn.innerText = `Continue Level ${Game.level}`;
+                
+                // If the user already unlocked avatar but somehow didn't select it (crash?), check:
+                if(Game.level >= 6 && !Game.avatarUnlocked) {
+                    // Could force show modal here, but simple start is safer
+                }
+            }
+            
+            // Show start modal (default behavior but updated text)
+        };
+
+    </script>
+</body>
+</html>
